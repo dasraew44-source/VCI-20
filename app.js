@@ -1,4 +1,4 @@
-﻿(() => {
+﻿(() => {
   'use strict';
 
 
@@ -859,4 +859,3 @@
   renderQuickCities();
   loadCity(QUICK_CITIES[0]);
 })();
-
