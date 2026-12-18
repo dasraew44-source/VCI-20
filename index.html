@@ -1,0 +1,1062 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+ <meta charset="UTF-8" />
+ <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+ <title>VCI-20 — Visual Clarity Index v2.1</title>
+ <meta name="theme-color" content="#0b1120" />
+ <meta name="apple-mobile-web-app-capable" content="yes" />
+ <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+ <meta name="apple-mobile-web-app-title" content="VCI-20" />
+ <meta name="description" content="Оценка прозрачности неба по авторскому стандарту VCI-20 (Visual Clarity Index v2.1 by Pupozzy, CC BY 4.0)." />
+
+ <!-- Встроенный PWA Manifest -->
+ <link rel="manifest" href="data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%22VCI-20%20Visual%20Clarity%20Index%22%2C%22short_name%22%3A%22VCI-20%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230b1120%22%2C%22theme_color%22%3A%22%230b1120%22%2C%22orientation%22%3A%22portrait%22%7D" />
+
+ <!-- Google Fonts -->
+ <link rel="preconnect" href="https://fonts.googleapis.com" />
+ <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+ <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Unbounded:wght@400;600;700;800&display=swap" rel="stylesheet" />
+
+ <style>
+   :root {
+     --bg-grad-1: #1e293b;
+     --bg-grad-2: #0f172a;
+     --bg-grad-3: #020617;
+     --orb-1: rgba(56, 189, 248, 0.32);
+     --orb-2: rgba(99, 102, 241, 0.25);
+     --orb-3: rgba(14, 165, 233, 0.22);
+     --accent: #38bdf8;
+     --accent-glow: rgba(56, 189, 248, 0.45);
+     --text-main: #f8fafc;
+     --text-muted: rgba(248, 250, 252, 0.68);
+     --glass-bg: rgba(15, 23, 42, 0.46);
+     --glass-border: rgba(255, 255, 255, 0.14);
+     --glass-highlight: rgba(255, 255, 255, 0.32);
+     --radius-lg: 28px;
+     --radius-md: 20px;
+     --radius-sm: 14px;
+   }
+
+   * {
+     box-sizing: border-box;
+     margin: 0;
+     padding: 0;
+     -webkit-tap-highlight-color: transparent;
+   }
+
+   html, body {
+     min-height: 100%;
+     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+     color: var(--text-main);
+     background-color: var(--bg-grad-3);
+     overflow-x: hidden;
+   }
+
+   /* Живая атмосфера (Dynamic Sky) */
+   .sky-bg {
+     position: fixed;
+     inset: 0;
+     z-index: -2;
+     background: radial-gradient(circle at 20% 10%, var(--bg-grad-1) 0%, var(--bg-grad-2) 48%, var(--bg-grad-3) 100%);
+     transition: background 1.2s ease;
+   }
+
+   .sky-orbs {
+     position: fixed;
+     inset: 0;
+     z-index: -1;
+     overflow: hidden;
+     pointer-events: none;
+   }
+
+   .orb {
+     position: absolute;
+     border-radius: 50%;
+     filter: blur(85px);
+     opacity: 0.9;
+     transition: background 1.2s ease, transform 1.2s ease;
+     animation: floatOrb 18s ease-in-out infinite alternate;
+   }
+
+   .orb-1 {
+     width: 56vw;
+     height: 56vw;
+     max-width: 640px;
+     max-height: 640px;
+     top: -14%;
+     left: -10%;
+     background: var(--orb-1);
+   }
+
+   .orb-2 {
+     width: 50vw;
+     height: 50vw;
+     max-width: 580px;
+     max-height: 580px;
+     bottom: -10%;
+     right: -12%;
+     background: var(--orb-2);
+     animation-delay: -6s;
+     animation-duration: 22s;
+   }
+
+   .orb-3 {
+     width: 38vw;
+     height: 38vw;
+     max-width: 440px;
+     max-height: 440px;
+     top: 38%;
+     left: 36%;
+     background: var(--orb-3);
+     animation-delay: -11s;
+     animation-duration: 25s;
+   }
+
+   @keyframes floatOrb {
+     0% { transform: translate(0, 0) scale(1); }
+     50% { transform: translate(4%, 6%) scale(1.08); }
+     100% { transform: translate(-5%, -4%) scale(0.96); }
+   }
+
+   .noise-overlay {
+     position: fixed;
+     inset: 0;
+     z-index: -1;
+     pointer-events: none;
+     opacity: 0.035;
+     background-image: radial-gradient(#fff 1px, transparent 1px);
+     background-size: 24px 24px;
+   }
+
+   /* Основной контейнер */
+   .app-shell {
+     max-width: 780px;
+     margin: 0 auto;
+     padding: max(18px, env(safe-area-inset-top)) 16px max(36px, env(safe-area-inset-bottom));
+     display: flex;
+     flex-direction: column;
+     gap: 16px;
+   }
+
+   /* Хедер */
+   .topbar {
+     display: flex;
+     align-items: center;
+     justify-content: space-between;
+     gap: 12px;
+     flex-wrap: wrap;
+   }
+
+   .brand-group {
+     display: flex;
+     align-items: center;
+     gap: 10px;
+   }
+
+   .brand-logo {
+     font-family: 'Unbounded', sans-serif;
+     font-weight: 800;
+     font-size: 1.05rem;
+     letter-spacing: -0.02em;
+     display: flex;
+     align-items: center;
+     gap: 8px;
+   }
+
+   .brand-dot {
+     width: 10px;
+     height: 10px;
+     border-radius: 50%;
+     background: var(--accent);
+     box-shadow: 0 0 14px var(--accent-glow);
+     transition: background 0.8s ease, box-shadow 0.8s ease;
+   }
+
+   .version-badge {
+     font-family: 'JetBrains Mono', monospace;
+     font-size: 0.72rem;
+     font-weight: 600;
+     color: var(--text-main);
+     background: rgba(255, 255, 255, 0.1);
+     border: 1px solid rgba(255, 255, 255, 0.22);
+     padding: 6px 11px;
+     border-radius: 999px;
+     cursor: pointer;
+     backdrop-filter: blur(12px);
+     -webkit-backdrop-filter: blur(12px);
+     transition: all 0.25s ease;
+     display: inline-flex;
+     align-items: center;
+     gap: 6px;
+   }
+
+   .version-badge:hover {
+     background: rgba(255, 255, 255, 0.18);
+     transform: translateY(-1px);
+   }
+
+   .icon-btn {
+     font-family: 'Inter', sans-serif;
+     font-size: 0.82rem;
+     font-weight: 600;
+     color: var(--text-main);
+     background: rgba(255, 255, 255, 0.09);
+     border: 1px solid rgba(255, 255, 255, 0.18);
+     padding: 8px 13px;
+     border-radius: 999px;
+     cursor: pointer;
+     backdrop-filter: blur(12px);
+     -webkit-backdrop-filter: blur(12px);
+     display: inline-flex;
+     align-items: center;
+     gap: 6px;
+     transition: all 0.25s ease;
+   }
+
+   .icon-btn:hover {
+     background: rgba(255, 255, 255, 0.17);
+     border-color: rgba(255, 255, 255, 0.3);
+   }
+
+   /* Стеклянные карточки (Glassmorphism) */
+   .glass-card {
+     background: var(--glass-bg);
+     backdrop-filter: blur(22px) saturate(140%);
+     -webkit-backdrop-filter: blur(22px) saturate(140%);
+     border-radius: var(--radius-lg);
+     border: 1px solid var(--glass-border);
+     border-top-color: var(--glass-highlight);
+     box-shadow: 0 20px 50px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+     padding: 20px;
+     position: relative;
+     overflow: hidden;
+   }
+
+   /* Панель поиска и городов */
+   .controls-card {
+     padding: 14px 16px;
+     display: flex;
+     flex-direction: column;
+     gap: 12px;
+     overflow: visible;
+     z-index: 20;
+   }
+
+   .search-row {
+     display: flex;
+     gap: 8px;
+     position: relative;
+   }
+
+   .search-input-wrap {
+     flex: 1;
+     position: relative;
+   }
+
+   .search-input {
+     width: 100%;
+     padding: 11px 14px 11px 38px;
+     border-radius: var(--radius-sm);
+     border: 1px solid rgba(255, 255, 255, 0.16);
+     background: rgba(0, 0, 0, 0.24);
+     color: var(--text-main);
+     font-family: 'Inter', sans-serif;
+     font-size: 0.92rem;
+     outline: none;
+     transition: border-color 0.2s ease, background 0.2s ease;
+   }
+
+   .search-input::placeholder {
+     color: rgba(248, 250, 252, 0.45);
+   }
+
+   .search-input:focus {
+     border-color: var(--accent);
+     background: rgba(0, 0, 0, 0.36);
+   }
+
+   .search-icon {
+     position: absolute;
+     left: 12px;
+     top: 50%;
+     transform: translateY(-50%);
+     opacity: 0.6;
+     pointer-events: none;
+     font-size: 0.95rem;
+   }
+
+   .suggestions {
+     position: absolute;
+     top: calc(100% + 6px);
+     left: 0;
+     right: 0;
+     background: rgba(15, 23, 42, 0.94);
+     backdrop-filter: blur(20px);
+     -webkit-backdrop-filter: blur(20px);
+     border: 1px solid rgba(255, 255, 255, 0.18);
+     border-radius: var(--radius-sm);
+     box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+     max-height: 240px;
+     overflow-y: auto;
+     display: none;
+     z-index: 50;
+   }
+
+   .suggestions.open {
+     display: block;
+   }
+
+   .suggestion-item {
+     padding: 11px 14px;
+     cursor: pointer;
+     display: flex;
+     justify-content: space-between;
+     align-items: center;
+     border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+     font-size: 0.88rem;
+     transition: background 0.15s ease;
+   }
+
+   .suggestion-item:last-child {
+     border-bottom: none;
+   }
+
+   .suggestion-item:hover {
+     background: rgba(255, 255, 255, 0.1);
+   }
+
+   .suggestion-meta {
+     font-family: 'JetBrains Mono', monospace;
+     font-size: 0.72rem;
+     color: var(--text-muted);
+   }
+
+   .quick-cities {
+     display: flex;
+     gap: 8px;
+     overflow-x: auto;
+     padding-bottom: 2px;
+     scrollbar-width: none;
+   }
+
+   .quick-cities::-webkit-scrollbar {
+     display: none;
+   }
+
+   .city-pill {
+     white-space: nowrap;
+     padding: 7px 13px;
+     border-radius: 999px;
+     border: 1px solid rgba(255, 255, 255, 0.14);
+     background: rgba(255, 255, 255, 0.06);
+     color: var(--text-muted);
+     font-size: 0.82rem;
+     font-weight: 500;
+     cursor: pointer;
+     transition: all 0.2s ease;
+   }
+
+   .city-pill:hover {
+     color: var(--text-main);
+     background: rgba(255, 255, 255, 0.14);
+   }
+
+   .city-pill.active {
+     color: #0b1120;
+     background: var(--text-main);
+     border-color: var(--text-main);
+     font-weight: 600;
+   }
+
+   /* Главная карточка VCI-20 */
+   .hero-card {
+     padding: 26px 24px 24px;
+   }
+
+   .hero-top {
+     display: flex;
+     justify-content: space-between;
+     align-items: flex-start;
+     gap: 12px;
+     margin-bottom: 18px;
+   }
+
+   .location-title {
+     font-family: 'Unbounded', sans-serif;
+     font-size: clamp(1.25rem, 3.8vw, 1.65rem);
+     font-weight: 700;
+     line-height: 1.2;
+   }
+
+   .location-meta {
+     font-family: 'JetBrains Mono', monospace;
+     font-size: 0.78rem;
+     color: var(--text-muted);
+     margin-top: 6px;
+     display: flex;
+     flex-wrap: wrap;
+     gap: 10px;
+     align-items: center;
+   }
+
+   .mode-pill {
+     font-family: 'JetBrains Mono', monospace;
+     font-size: 0.72rem;
+     font-weight: 600;
+     padding: 6px 11px;
+     border-radius: 999px;
+     background: rgba(255, 255, 255, 0.1);
+     border: 1px solid rgba(255, 255, 255, 0.2);
+     white-space: nowrap;
+     display: inline-flex;
+     align-items: center;
+     gap: 6px;
+   }
+
+   .mode-pill.night {
+     background: rgba(99, 102, 241, 0.24);
+     border-color: rgba(165, 180, 252, 0.45);
+     color: #e0e7ff;
+   }
+
+   .score-block {
+     display: flex;
+     align-items: flex-end;
+     justify-content: space-between;
+     gap: 20px;
+     flex-wrap: wrap;
+     margin: 12px 0 22px;
+   }
+
+   .score-main {
+     display: flex;
+     align-items: baseline;
+     gap: 10px;
+   }
+
+   .score-value {
+     font-family: 'Unbounded', sans-serif;
+     font-size: clamp(4.2rem, 13vw, 6.2rem);
+     font-weight: 800;
+     line-height: 0.92;
+     letter-spacing: -0.04em;
+     text-shadow: 0 10px 36px var(--accent-glow);
+   }
+
+   .score-denom {
+     font-family: 'JetBrains Mono', monospace;
+     font-size: clamp(1.1rem, 3vw, 1.45rem);
+     font-weight: 600;
+     color: var(--text-muted);
+   }
+
+   .level-info {
+     flex: 1;
+     min-width: 210px;
+   }
+
+   .level-en {
+     font-family: 'Unbounded', sans-serif;
+     font-size: clamp(1.15rem, 3.2vw, 1.5rem);
+     font-weight: 700;
+     color: var(--accent);
+     text-shadow: 0 0 22px var(--accent-glow);
+     margin-bottom: 4px;
+   }
+
+   .level-ru {
+     font-size: 1.05rem;
+     font-weight: 600;
+     margin-bottom: 6px;
+   }
+
+   .level-desc {
+     font-size: 0.88rem;
+     color: var(--text-muted);
+     line-height: 1.45;
+   }
+
+   /* Приборная шкала 1–20 */
+   .gauge-wrap {
+     margin-top: 8px;
+   }
+
+   .gauge-header {
+     display: flex;
+     justify-content: space-between;
+     font-family: 'JetBrains Mono', monospace;
+     font-size: 0.72rem;
+     color: var(--text-muted);
+     margin-bottom: 8px;
+   }
+
+   .gauge-track {
+     position: relative;
+     height: 14px;
+     border-radius: 999px;
+     background: linear-gradient(90deg,
+       #64748b 0%,
+       #94a3b8 18%,
+       #7dd3fc 42%,
+       #38bdf8 65%,
+       #2563eb 85%,
+       #4f46e5 100%
+     );
+     box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.42);
+     border: 1px solid rgba(255, 255, 255, 0.16);
+   }
+
+   .gauge-marker {
+     position: absolute;
+     top: 50%;
+     left: 5%;
+     transform: translate(-50%, -50%);
+     width: 24px;
+     height: 24px;
+     border-radius: 50%;
+     background: #ffffff;
+     border: 3px solid var(--accent);
+     box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.22), 0 0 20px var(--accent-glow);
+     transition: left 0.8s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.8s ease, box-shadow 0.8s ease;
+   }
+
+   .gauge-ticks {
+     display: flex;
+     justify-content: space-between;
+     margin-top: 7px;
+     font-family: 'JetBrains Mono', monospace;
+     font-size: 0.68rem;
+     color: rgba(248, 250, 252, 0.52);
+   }
+
+   /* Bento-сетка из 3 мини-датчиков */
+   .bento-grid {
+     display: grid;
+     grid-template-columns: repeat(3, 1fr);
+     gap: 12px;
+   }
+
+   .sensor-card {
+     padding: 16px;
+     border-radius: var(--radius-md);
+     display: flex;
+     flex-direction: column;
+     justify-content: space-between;
+     gap: 8px;
+   }
+
+   .sensor-label {
+     font-size: 0.78rem;
+     color: var(--text-muted);
+     display: flex;
+     align-items: center;
+     gap: 6px;
+   }
+
+   .sensor-value {
+     font-family: 'JetBrains Mono', monospace;
+     font-size: 1.55rem;
+     font-weight: 700;
+     letter-spacing: -0.02em;
+   }
+
+   .sensor-sub {
+     font-family: 'JetBrains Mono', monospace;
+     font-size: 0.7rem;
+     color: var(--text-muted);
+   }
+
+   /* Детализация критериев */
+   .section-title {
+     font-family: 'Unbounded', sans-serif;
+     font-size: 0.88rem;
+     font-weight: 600;
+     margin-bottom: 14px;
+     display: flex;
+     justify-content: space-between;
+     align-items: center;
+   }
+
+   .criteria-list {
+     display: grid;
+     grid-template-columns: repeat(2, 1fr);
+     gap: 10px;
+   }
+
+   .criterion-item {
+     background: rgba(0, 0, 0, 0.2);
+     border: 1px solid rgba(255, 255, 255, 0.08);
+     border-radius: var(--radius-sm);
+     padding: 12px 14px;
+   }
+
+   .criterion-head {
+     display: flex;
+     justify-content: space-between;
+     align-items: center;
+     font-size: 0.8rem;
+     margin-bottom: 8px;
+     gap: 8px;
+   }
+
+   .criterion-pts {
+     font-family: 'JetBrains Mono', monospace;
+     font-weight: 700;
+     color: var(--accent);
+     white-space: nowrap;
+   }
+
+   .mini-bar {
+     height: 6px;
+     background: rgba(255, 255, 255, 0.1);
+     border-radius: 999px;
+     overflow: hidden;
+   }
+
+   .mini-bar-fill {
+     height: 100%;
+     background: var(--accent);
+     border-radius: 999px;
+     transition: width 0.6s ease;
+   }
+
+   .modifiers-row {
+     display: flex;
+     flex-wrap: wrap;
+     gap: 8px;
+     margin-top: 12px;
+   }
+
+   .mod-tag {
+     font-family: 'JetBrains Mono', monospace;
+     font-size: 0.72rem;
+     padding: 5px 10px;
+     border-radius: 999px;
+     border: 1px solid rgba(255, 255, 255, 0.16);
+     background: rgba(255, 255, 255, 0.06);
+   }
+
+   .mod-tag.plus {
+     border-color: rgba(52, 211, 153, 0.5);
+     background: rgba(16, 185, 129, 0.16);
+     color: #a7f3d0;
+   }
+
+   .mod-tag.minus {
+     border-color: rgba(251, 113, 133, 0.5);
+     background: rgba(244, 63, 94, 0.16);
+     color: #fecdd3;
+   }
+
+   /* Кнопка генератора карточки */
+   .share-cta {
+     width: 100%;
+     padding: 16px 20px;
+     border-radius: var(--radius-md);
+     border: 1px solid rgba(255, 255, 255, 0.28);
+     background: linear-gradient(135deg, rgba(56, 189, 248, 0.28), rgba(99, 102, 241, 0.34));
+     color: #fff;
+     font-family: 'Unbounded', sans-serif;
+     font-size: 0.88rem;
+     font-weight: 600;
+     cursor: pointer;
+     backdrop-filter: blur(16px);
+     -webkit-backdrop-filter: blur(16px);
+     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
+     display: flex;
+     align-items: center;
+     justify-content: center;
+     gap: 10px;
+     transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+   }
+
+   .share-cta:hover {
+     transform: translateY(-2px);
+     box-shadow: 0 18px 40px rgba(56, 189, 248, 0.25);
+   }
+
+   .footer-note {
+     text-align: center;
+     font-family: 'JetBrains Mono', monospace;
+     font-size: 0.7rem;
+     color: rgba(248, 250, 252, 0.48);
+     line-height: 1.5;
+   }
+
+   /* Состояние загрузки и уведомления */
+   .status-banner {
+     font-family: 'JetBrains Mono', monospace;
+     font-size: 0.74rem;
+     padding: 8px 12px;
+     border-radius: var(--radius-sm);
+     background: rgba(250, 204, 21, 0.14);
+     border: 1px solid rgba(250, 204, 21, 0.35);
+     color: #fef08a;
+     display: none;
+   }
+
+   .status-banner.show {
+     display: block;
+   }
+
+   .loading-pulse {
+     opacity: 0.55;
+     pointer-events: none;
+     transition: opacity 0.25s ease;
+   }
+
+   /* Модальные окна */
+   .modal-backdrop {
+     position: fixed;
+     inset: 0;
+     background: rgba(2, 6, 23, 0.72);
+     backdrop-filter: blur(10px);
+     -webkit-backdrop-filter: blur(10px);
+     z-index: 100;
+     display: none;
+     align-items: flex-end;
+     justify-content: center;
+     padding: 16px;
+   }
+
+   .modal-backdrop.open {
+     display: flex;
+   }
+
+   @media (min-width: 640px) {
+     .modal-backdrop {
+       align-items: center;
+     }
+   }
+
+   .modal-sheet {
+     width: 100%;
+     max-width: 560px;
+     max-height: 88vh;
+     overflow-y: auto;
+     background: rgba(15, 23, 42, 0.92);
+     border: 1px solid rgba(255, 255, 255, 0.2);
+     border-radius: var(--radius-lg);
+     padding: 22px;
+     box-shadow: 0 30px 70px rgba(0, 0, 0, 0.65);
+     animation: slideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+   }
+
+   @keyframes slideUp {
+     from { opacity: 0; transform: translateY(24px) scale(0.98); }
+     to { opacity: 1; transform: translateY(0) scale(1); }
+   }
+
+   .modal-header {
+     display: flex;
+     justify-content: space-between;
+     align-items: center;
+     margin-bottom: 16px;
+     gap: 12px;
+   }
+
+   .modal-title {
+     font-family: 'Unbounded', sans-serif;
+     font-size: 1.05rem;
+     font-weight: 700;
+   }
+
+   .close-btn {
+     width: 34px;
+     height: 34px;
+     border-radius: 50%;
+     border: 1px solid rgba(255, 255, 255, 0.2);
+     background: rgba(255, 255, 255, 0.08);
+     color: #fff;
+     font-size: 1.1rem;
+     cursor: pointer;
+     display: grid;
+     place-items: center;
+   }
+
+   .levels-table {
+     width: 100%;
+     border-collapse: collapse;
+     margin: 14px 0;
+     font-size: 0.84rem;
+   }
+
+   .levels-table th, .levels-table td {
+     text-align: left;
+     padding: 10px 8px;
+     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+   }
+
+   .levels-table th {
+     font-family: 'JetBrains Mono', monospace;
+     font-size: 0.72rem;
+     color: var(--text-muted);
+     text-transform: uppercase;
+   }
+
+   .range-badge {
+     font-family: 'JetBrains Mono', monospace;
+     font-weight: 700;
+     padding: 3px 8px;
+     border-radius: 8px;
+     background: rgba(255, 255, 255, 0.1);
+     white-space: nowrap;
+   }
+
+   /* Превью карточки Canvas */
+   .canvas-preview-wrap {
+     display: flex;
+     justify-content: center;
+     background: rgba(0, 0, 0, 0.35);
+     border-radius: var(--radius-md);
+     padding: 12px;
+     border: 1px solid rgba(255, 255, 255, 0.1);
+     margin-bottom: 14px;
+   }
+
+   #shareCanvas {
+     width: 100%;
+     max-width: 320px;
+     height: auto;
+     border-radius: 14px;
+     box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
+   }
+
+   .modal-actions {
+     display: grid;
+     grid-template-columns: 1fr 1fr;
+     gap: 10px;
+     margin-top: 10px;
+   }
+
+   .btn-primary, .btn-secondary {
+     padding: 12px 14px;
+     border-radius: var(--radius-sm);
+     font-family: 'Inter', sans-serif;
+     font-size: 0.88rem;
+     font-weight: 600;
+     cursor: pointer;
+     border: 1px solid rgba(255, 255, 255, 0.2);
+     display: inline-flex;
+     align-items: center;
+     justify-content: center;
+     gap: 8px;
+     transition: all 0.2s ease;
+   }
+
+   .btn-primary {
+     background: var(--accent);
+     color: #0b1120;
+     border-color: var(--accent);
+   }
+
+   .btn-secondary {
+     background: rgba(255, 255, 255, 0.08);
+     color: var(--text-main);
+   }
+
+   .btn-upload {
+     grid-column: 1 / -1;
+     border-style: dashed;
+   }
+
+   @media (max-width: 560px) {
+     .bento-grid {
+       grid-template-columns: 1fr;
+     }
+     .criteria-list {
+       grid-template-columns: 1fr;
+     }
+   }
+ </style>
+</head>
+<body>
+ <div class="sky-bg"></div>
+ <div class="sky-orbs">
+   <div class="orb orb-1"></div>
+   <div class="orb orb-2"></div>
+   <div class="orb orb-3"></div>
+ </div>
+ <div class="noise-overlay"></div>
+
+ <main class="app-shell">
+   <header class="topbar">
+     <div class="brand-group">
+       <div class="brand-logo">
+         <span class="brand-dot"></span>
+         <span>VCI-20</span>
+       </div>
+       <button class="version-badge" id="openInfoBtn" type="button" title="Справка о стандарте VCI-20">
+         v2.1 • Pupozzy
+       </button>
+     </div>
+     <button class="icon-btn" id="geoBtn" type="button" title="Определить моё местоположение">
+       <span>◎</span> GPS
+     </button>
+   </header>
+
+   <section class="glass-card controls-card">
+     <div class="search-row">
+       <div class="search-input-wrap">
+         <span class="search-icon">⌕</span>
+         <input
+           type="text"
+           id="citySearch"
+           class="search-input"
+           placeholder="Поиск города (например, Казань или Tokyo)..."
+           autocomplete="off"
+         />
+         <div id="suggestions" class="suggestions"></div>
+       </div>
+     </div>
+     <div class="quick-cities" id="quickCities"></div>
+   </section>
+
+   <div id="statusBanner" class="status-banner"></div>
+
+   <section class="glass-card hero-card" id="heroCard">
+     <div class="hero-top">
+       <div>
+         <h1 class="location-title" id="cityName">Орехово-Зуево</h1>
+         <div class="location-meta">
+           <span id="obsTime">--:--</span>
+           <span id="coordsText">55.81°N, 38.96°E</span>
+           <span id="tempText">--°C</span>
+         </div>
+       </div>
+       <div class="mode-pill" id="modePill">☀ LIVE</div>
+     </div>
+
+     <div class="score-block">
+       <div class="score-main">
+         <span class="score-value" id="scoreValue">--</span>
+         <span class="score-denom">/ 20</span>
+       </div>
+       <div class="level-info">
+         <div class="level-en" id="levelEn">Загрузка...</div>
+         <div class="level-ru" id="levelRu">Получение данных Open-Meteo</div>
+         <div class="level-desc" id="levelDesc">Оцениваем прозрачность неба, сухость воздуха, контраст света и AQI.</div>
+       </div>
+     </div>
+
+     <div class="gauge-wrap">
+       <div class="gauge-header">
+         <span>Concrete Lid</span>
+         <span>Standard</span>
+         <span>Mountain Crystal</span>
+       </div>
+       <div class="gauge-track">
+         <div class="gauge-marker" id="gaugeMarker"></div>
+       </div>
+       <div class="gauge-ticks">
+         <span>1</span>
+         <span>5</span>
+         <span>10</span>
+         <span>15</span>
+         <span>20</span>
+       </div>
+     </div>
+   </section>
+
+   <section class="bento-grid" id="bentoGrid">
+     <div class="glass-card sensor-card">
+       <div class="sensor-label">☁ Облачность</div>
+       <div class="sensor-value" id="cloudVal">--%</div>
+       <div class="sensor-sub" id="cloudLayers">L:-- M:-- H:--</div>
+     </div>
+     <div class="glass-card sensor-card">
+       <div class="sensor-label">💧 Влажность</div>
+       <div class="sensor-value" id="humidityVal">--%</div>
+       <div class="sensor-sub" id="humiditySub">Точка комфорта</div>
+     </div>
+     <div class="glass-card sensor-card">
+       <div class="sensor-label">✦ AQI (Воздух)</div>
+       <div class="sensor-value" id="aqiVal">--</div>
+       <div class="sensor-sub" id="aqiSource">Open-Meteo Air Quality</div>
+     </div>
+   </section>
+
+   <section class="glass-card" id="breakdownCard">
+     <div class="section-title">
+       <span>Детализация VCI-20 (v2.1)</span>
+       <span style="font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:var(--text-muted);" id="rawSumText">Сумма: --</span>
+     </div>
+     <div class="criteria-list" id="criteriaList"></div>
+     <div class="modifiers-row" id="modifiersRow"></div>
+   </section>
+
+   <button class="share-cta" id="openShareBtn" type="button">
+     <span>✦</span> Создать карточку неба (Поделиться)
+   </button>
+
+   <footer class="footer-note">
+     VCI-20 Standard (v2.1) by Pupozzy • Лицензия CC BY 4.0<br />
+     Данные: Open-Meteo Forecast, Air Quality & Geocoding API
+   </footer>
+ </main>
+
+ <!-- Модальное окно справки -->
+ <div class="modal-backdrop" id="infoModal" role="dialog" aria-modal="true" aria-labelledby="infoModalTitle">
+   <div class="modal-sheet">
+     <div class="modal-header">
+       <h2 class="modal-title" id="infoModalTitle">Стандарт VCI-20 (v2.1)</h2>
+       <button class="close-btn" id="closeInfoBtn" type="button" aria-label="Закрыть">×</button>
+     </div>
+     <p style="font-size:0.88rem;color:var(--text-muted);line-height:1.55;">
+       <strong>Visual Clarity Index (VCI-20)</strong> — авторская шкала оценки визуальной прозрачности неба от 1 до 20 баллов
+       (автор: <strong>Pupozzy</strong>, лицензия <strong>CC BY 4.0</strong>). Индекс суммирует 4 критерия по 0–5 баллов
+       (цвет открытого неба, сухость воздуха, объём и контраст света, прозрачность по AQI) и учитывает 3 атмосферных модификатора (±1).
+     </p>
+     <table class="levels-table">
+       <thead>
+         <tr>
+           <th>Баллы</th>
+           <th>Level (EN)</th>
+           <th>Уровень (RU)</th>
+         </tr>
+       </thead>
+       <tbody>
+         <tr><td><span class="range-badge">1–3</span></td><td>Concrete Lid</td><td>Бетонная крышка</td></tr>
+         <tr><td><span class="range-badge">4–7</span></td><td>Milky Haze</td><td>Молочная дымка</td></tr>
+         <tr><td><span class="range-badge">8–11</span></td><td>Standard Clear Day</td><td>Стандартный ясный день</td></tr>
+         <tr><td><span class="range-badge">12–15</span></td><td>Fresh Anticyclone</td><td>Свежий антициклон</td></tr>
+         <tr><td><span class="range-badge">16–18</span></td><td>Postcard Effect</td><td>Эффект открытки</td></tr>
+         <tr><td><span class="range-badge">19–20</span></td><td>Mountain Crystal</td><td>Горный хрусталь</td></tr>
+       </tbody>
+     </table>
+     <p style="font-size:0.8rem;color:var(--text-muted);line-height:1.5;">
+       <strong>Модификаторы:</strong> +1 «Reference White» (нижняя кучевая облачность 15–40% при чистом небе),
+       +1 «Natural Reflector» (свежий снег при ясной погоде), −1 «High-Altitude Veil» (перистая облачность > 50% без нижней).
+       В ночное время (<code>is_day === 0</code>) отображается дневной пик <code>VCI (day peak)</code> из почасового прогноза.
+     </p>
+   </div>
+ </div>
+
+ <!-- Модальное окно генератора карточки -->
+ <div class="modal-backdrop" id="shareModal" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle">
+   <div class="modal-sheet">
+     <div class="modal-header">
+       <h2 class="modal-title" id="shareModalTitle">Карточка неба (1080×1350)</h2>
+       <button class="close-btn" id="closeShareBtn" type="button" aria-label="Закрыть">×</button>
+     </div>
+     <div class="canvas-preview-wrap">
+       <canvas id="shareCanvas" width="1080" height="1350"></canvas>
+     </div>
+     <input type="file" id="photoUpload" accept="image/*" hidden />
+     <div class="modal-actions">
+       <button class="btn-secondary btn-upload" id="uploadPhotoBtn" type="button">
+         📷 Наложить на своё фото неба (камера / галерея)
+       </button>
+       <button class="btn-secondary" id="resetBgBtn" type="button">Сбросить фон</button>
+       <button class="btn-secondary" id="downloadPngBtn" type="button">⬇ Скачать PNG</button>
+       <button class="btn-primary" id="webShareBtn" type="button" style="grid-column: 1 / -1;">
+         ↗ Поделиться карточкой
+       </button>
+     </div>
+   </div>
+ </div>
+
+ <script src="app.js" defer></script>
+</body>
+</html>
