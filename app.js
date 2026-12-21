@@ -1,4 +1,4 @@
-﻿(() => {
+(() => {
   'use strict';
 
 
@@ -822,13 +822,52 @@
   });
 
 
-  els.downloadPngBtn.addEventListener('click', () => {
+  els.downloadPngBtn.addEventListener('click', async () => {
+  const score = state.report?.vci?.score ?? 'x';
+  const fileName = `VCI-20-${state.city.name}-${score}.png`;
+  const isAndroid = /Android/i.test(navigator.userAgent);
+
+  // 1. На ПК скачиваем как обычно
+  if (!isAndroid) {
     const link = document.createElement('a');
-    const score = state.report?.vci?.score ?? 'x';
-    link.download = `VCI-20-${state.city.name}-${score}.png`;
+    link.download = fileName;
     link.href = els.shareCanvas.toDataURL('image/png');
     link.click();
-  });
+    return;
+  }
+
+  // 2. На Android создаём Blob и открываем через внешнюю вкладку / системный загрузчик
+  els.shareCanvas.toBlob(async (blob) => {
+    if (!blob) return;
+
+    // Пробуем системное окно "Поделиться" с файлом
+    try {
+      const file = new File([blob], fileName, { type: 'image/png' });
+      if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: 'VCI-20' });
+        return;
+      }
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+    }
+
+    // Если "Поделиться" недоступно в WebView — открываем картинку во внешнем браузере
+    const blobUrl = URL.createObjectURL(blob);
+    const win = window.open(blobUrl, '_blank');
+    if (!win) {
+      // Запасной вариант: показываем карточку на весь экран (можно сделать скриншот без лишнего интерфейса)
+      const dataUrl = els.shareCanvas.toDataURL('image/png');
+      const overlay = document.createElement('div');
+      overlay.style.cssText = 'position:fixed;inset:0;background:#050a19;z-index:99999;display:flex;align-items:center;justify-content:center;';
+      overlay.innerHTML = `<img src="${dataUrl}" style="max-width:96%;max-height:96%;border-radius:16px;" />`;
+      overlay.onclick = () => overlay.remove();
+      document.body.appendChild(overlay);
+    }
+  }, 'image/png');
+});
+
+
+
 
 
   els.webShareBtn.addEventListener('click', async () => {
